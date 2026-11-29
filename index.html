@@ -1,1 +1,627 @@
-<h1> siemanko <h1>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n1co.pl — hub & lab</title>
+  <meta name="theme-color" content="#070709" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070709;
+      --card: rgba(16, 16, 21, 0.72);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f2f2f5;
+      --muted: #888896;
+      --accent: #b8ff2c;
+      --accent-glow: rgba(184, 255, 44, 0.16);
+      --radius: 22px;
+    }
+
+    [data-theme="pink"] {
+      --accent: #ff2e88;
+      --accent-glow: rgba(255, 46, 136, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtelna siatka w tle */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Poświata w rogu */
+    .ambient-orb {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: var(--accent-glow);
+      filter: blur(110px);
+      top: -120px;
+      right: -80px;
+      pointer-events: none;
+      transition: background 0.4s ease;
+      z-index: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 880px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Efekt spotlight pod kursorem */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        450px circle at var(--mouse-x, -500px) var(--mouse-y, -500px),
+        var(--accent-glow),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .bento-grid:hover .card::before {
+      opacity: 1;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Rozkład kafelków */
+    .col-8 { grid-column: span 8; }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+
+    /* Nagłówek / Hero */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .theme-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4vw, 2.9rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .bio {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+      max-width: 460px;
+      margin-bottom: 22px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #070709;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent);
+      filter: brightness(1.08);
+    }
+
+    /* Kafelek zegara / statusu */
+    .clock-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .clock-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .clock-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .now-box {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .now-box strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Lista linków / Lab */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid transparent;
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+
+    .list-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border);
+      transform: translateX(3px);
+    }
+
+    .list-item:hover .arrow {
+      color: var(--accent);
+      transform: translate(2px, -2px);
+    }
+
+    .item-title {
+      font-weight: 500;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent);
+    }
+
+    .item-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .arrow {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    /* Mini Terminal */
+    .terminal {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    .term-output {
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.5;
+      min-height: 20px;
+    }
+
+    .term-output span {
+      color: var(--accent);
+    }
+
+    .term-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+    }
+
+    .prompt {
+      color: var(--accent);
+      user-select: none;
+    }
+
+    #cmd {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #141419;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .col-8, .col-4, .col-6 {
+        grid-column: span 12;
+      }
+      .card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb"></div>
+
+  <main class="container">
+    <div class="bento-grid" id="grid">
+
+      <!-- HERO CARD -->
+      <section class="card col-8">
+        <div class="top-bar">
+          <div class="status-pill">
+            <span class="status-dot"></span>
+            <span>online // pl</span>
+          </div>
+          <button class="theme-btn" id="themeToggle" title="Zmień akcent">
+            <span class="theme-swatch"></span>
+            <span id="themeLabel">LIME</span>
+          </button>
+        </div>
+
+        <h1>n1co<span>.pl</span></h1>
+        <p class="bio">
+          Prywatny hub, śmietnik na eksperymenty w JS, web dev i randomowe projekty, które nie mieszczą się na głównej wizytówce.
+        </p>
+
+        <div class="pill-row">
+          <a href="https://nico03.pl" target="_blank" class="btn btn-accent">nico03.pl ↗</a>
+          <a href="https://github.com/JustN1co" target="_blank" class="btn">GitHub</a>
+          <button class="btn" onclick="copyText('kontakt@n1co.pl')">Kopiuj e-mail</button>
+        </div>
+      </section>
+
+      <!-- CLOCK / STATUS CARD -->
+      <section class="card col-4 clock-card">
+        <div>
+          <span class="label">// local time</span>
+          <div class="clock-time" id="clock">00:00:00</div>
+          <div class="clock-sub">Europe / Warsaw</div>
+        </div>
+        <div class="now-box">
+          <span class="label" style="margin-bottom: 4px;">// currently</span>
+          <strong>Dłubię w kodzie &amp; elektronice</strong>
+        </div>
+      </section>
+
+      <!-- LAB / SUBROUTES -->
+      <section class="card col-6">
+        <span class="label">// n1co.pl routes</span>
+        <div class="list">
+          <a href="/lab" class="list-item">
+            <div>
+              <div class="item-title">/lab <span class="tag">WIP</span></div>
+              <div class="item-desc">Gierki 3D w przeglądarce, testy UI i dziwne skrypty</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+          <a href="/drop" class="list-item">
+            <div>
+              <div class="item-title">/drop <span class="tag">TOOLS</span></div>
+              <div class="item-desc">Szybkie wrzutki plików, screenów i skracacz linków</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+          <a href="/art" class="list-item">
+            <div>
+              <div class="item-title">/art <span class="tag">ARCHIVE</span></div>
+              <div class="item-desc">Linearty, cybersigilism i wektory</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- ACTIVE PROJECTS -->
+      <section class="card col-6">
+        <span class="label">// shipped &amp; active</span>
+        <div class="list">
+          <a href="https://dishd.pl" target="_blank" class="list-item">
+            <div>
+              <div class="item-title">dishd.pl <span class="tag">APP</span></div>
+              <div class="item-desc">Apka kulinarna i social recipe sharing</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+          <a href="https://nico03.pl" target="_blank" class="list-item">
+            <div>
+              <div class="item-title">nico03.pl <span class="tag">PORTFOLIO</span></div>
+              <div class="item-desc">Oficjalne portfolio, realizacje i kontakt</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+          <a href="https://nico03.pl/korki" target="_blank" class="list-item">
+            <div>
+              <div class="item-title">nico03.pl/korki <span class="tag">EDU</span></div>
+              <div class="item-desc">Korepetycje z angielskiego online i stacjonarnie</div>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE MINI TERMINAL -->
+      <section class="card col-12 terminal">
+        <div class="term-output" id="termOut">
+          Wpisz <span>help</span>, żeby sprawdzić dostępne komendy.
+        </div>
+        <div class="term-input-row">
+          <span class="prompt">n1co@pl:~$</span>
+          <input type="text" id="cmd" placeholder="help / projects / theme / clear..." autocomplete="off" spellcheck="false" />
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Skopiowano do schowka</div>
+
+  <script>
+    // Spotlight efekt na kafelkach
+    const grid = document.getElementById('grid');
+    const cards = document.querySelectorAll('.card');
+
+    grid.addEventListener('mousemove', (e) => {
+      cards.forEach(card => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // Zegar na żywo (PL)
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('pl-PL', {
+        timeZone: 'Europe/Warsaw',
+        hour12: false
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Przełącznik motywu Lime / Pink
+    const themeToggle = document.getElementById('themeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+    let isPink = false;
+
+    function toggleTheme() {
+      isPink = !isPink;
+      document.documentElement.setAttribute('data-theme', isPink ? 'pink' : 'lime');
+      themeLabel.textContent = isPink ? 'PINK' : 'LIME';
+    }
+    themeToggle.addEventListener('click', toggleTheme);
+
+    // Kopiowanie do schowka + Toast
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById('toast');
+      toast.textContent = `Skopiowano: ${text}`;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Mini Terminal
+    const cmdInput = document.getElementById('cmd');
+    const termOut = document.getElementById('termOut');
+
+    const commands = {
+      help: 'Dostępne komendy: <span>whoami</span>, <span>projects</span>, <span>theme</span>, <span>clear</span>',
+      whoami: 'n1co — web dev, dłubanie w hardware & kolekcjoner domen .pl',
+      projects: 'Aktywne: <span>dishd.pl</span>, <span>nico03.pl</span>, oraz eksperymenty w <span>/lab</span>',
+      theme: () => { toggleTheme(); return `Zmieniono motyw na <span>${isPink ? 'PINK' : 'LIME'}</span>.`; }
+    };
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = cmdInput.value.trim().toLowerCase();
+        cmdInput.value = '';
+        if (!val) return;
+        if (val === 'clear') {
+          termOut.innerHTML = 'Wpisz <span>help</span>, żeby sprawdzić dostępne komendy.';
+          return;
+        }
+        const res = commands[val];
+        if (typeof res === 'function') {
+          termOut.innerHTML = res();
+        } else if (res) {
+          termOut.innerHTML = res;
+        } else {
+          termOut.innerHTML = `Nieznana komenda: <span>${val}</span>. Wpisz <span>help</span>.`;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
